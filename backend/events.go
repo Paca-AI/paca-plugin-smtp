@@ -22,6 +22,11 @@ type passwordSetEventPayload struct {
 	Username string `json:"username"`
 	FullName string `json:"full_name"`
 	Email    string `json:"email"`
+	// MustChangePassword says whether the account is waiting for a
+	// password to be set. False for an account created by SSO sign-in,
+	// which has no password to set and gets no invite. Nil when the core
+	// predates the field: the invite goes out as before.
+	MustChangePassword *bool `json:"must_change_password"`
 }
 
 // notificationPayload mirrors the notification.{assigned,mentioned,
@@ -76,6 +81,9 @@ func (p *smtpPlugin) handleEvent(topic string) plugin.EventHandler {
 		case topicUserCreated, topicUserPasswordReset:
 			data, err := plugin.JSONPayload[passwordSetEventPayload](evt)
 			if err != nil || data.Email == "" {
+				return
+			}
+			if data.MustChangePassword != nil && !*data.MustChangePassword {
 				return
 			}
 			// The event carries no token — mint one now, scoped to exactly

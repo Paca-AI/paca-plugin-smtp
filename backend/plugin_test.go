@@ -592,3 +592,39 @@ func TestBrandFrom_FallsBackToDefaults(t *testing.T) {
 		t.Fatalf("expected custom branding to override defaults, got (%q, %q)", name, primaryColor)
 	}
 }
+
+// An account created by SSO sign-in is not waiting for a password
+// (must_change_password false): it gets no "set your password" email, and no
+// token is asked for.
+func TestHandleEvent_UserCreated_SkipsAccountWithoutPendingPassword(t *testing.T) {
+	tc := setupPlugin(t)
+	seedSmtpConfig(tc, "smtp.example.com", 587, "", "", "noreply@example.com", "Paca", true, `[]`)
+	tc.Config.Set("PUBLIC_URL", "https://paca.example.com")
+
+	before := len(tc.Log.Entries())
+	payload := []byte(`{"user_id":"u1","full_name":"SSO User","email":"u1@example.com","must_change_password":false}`)
+	if ok := plugin.DispatchEvent(tc.PluginContext(), topicUserCreated, payload); !ok {
+		t.Fatal("expected user.created handler to be registered")
+	}
+	if len(tc.Log.Entries()) != before {
+		t.Fatalf("expected no token issuance or send, got %+v", tc.Log.Entries()[before:])
+	}
+}
+
+// A core that predates must_change_password sends no such field: the invite
+// goes out as before.
+func TestHandleEvent_UserCreated_InvitesWhenFlagAbsentOrTrue(t *testing.T) {
+	for _, payload := range []string{
+		`{"user_id":"u1","email":"u1@example.com"}`,
+		`{"user_id":"u1","email":"u1@example.com","must_change_password":true}`,
+	} {
+		tc := setupPlugin(t)
+		seedSmtpConfig(tc, "smtp.example.com", 587, "", "", "noreply@example.com", "Paca", true, `[]`)
+		tc.Config.Set("PUBLIC_URL", "https://paca.example.com")
+
+		plugin.DispatchEvent(tc.PluginContext(), topicUserCreated, []byte(payload))
+		if !tc.Log.HasMessage("issue password set token") {
+			t.Fatalf("%s: expected a token-issuance log entry, got %+v", payload, tc.Log.Entries())
+		}
+	}
+}
