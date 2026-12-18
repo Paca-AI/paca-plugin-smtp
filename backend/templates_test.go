@@ -181,3 +181,71 @@ func TestRenderNotificationEmail_FallsBackWithoutTitle(t *testing.T) {
 		t.Errorf("empty title must not leave empty quotes in the body: %q", text)
 	}
 }
+
+func TestBrandFrom_DefaultHasNoLogo(t *testing.T) {
+	name, logoURL, primaryColor := brandFrom(nil)
+	if name != defaultBrandName || logoURL != "" || primaryColor != defaultPrimaryColor {
+		t.Fatalf("expected default brand with no logo, got (%q, %q, %q)", name, logoURL, primaryColor)
+	}
+
+	name, logoURL, _ = brandFrom(&plugin.BrandingInfo{BrandName: "Acme"})
+	if name != "Acme" || logoURL != "" {
+		t.Fatalf("expected custom brand name with no logo, got (%q, %q)", name, logoURL)
+	}
+
+	const custom = "https://cdn.example.com/logo.png"
+	_, logoURL, _ = brandFrom(&plugin.BrandingInfo{LogoURL: custom})
+	if logoURL != custom {
+		t.Fatalf("expected the uploaded logo URL %q, got %q", custom, logoURL)
+	}
+}
+
+func TestBuildLayoutHTML_OmitsLogoCellWhenNoLogoURL(t *testing.T) {
+	html := buildLayoutHTML(emailLayoutData{
+		Subject:    "s",
+		BrandName:  "Acme",
+		Heading:    "h",
+		FooterText: "f",
+	})
+	if strings.Contains(html, "<img") {
+		t.Error("expected no <img> element when LogoURL is empty")
+	}
+	if !strings.Contains(html, "Acme") {
+		t.Error("expected the brand name to render in the header")
+	}
+
+	const custom = "https://cdn.example.com/logo.png"
+	html = buildLayoutHTML(emailLayoutData{
+		Subject:    "s",
+		BrandName:  "Acme",
+		LogoURL:    custom,
+		Heading:    "h",
+		FooterText: "f",
+	})
+	if !strings.Contains(html, `<img src="`+custom+`"`) {
+		t.Error("expected the uploaded logo URL in the header image")
+	}
+}
+
+func TestRenderLayout_NoRemoteDefaultLogo(t *testing.T) {
+	html := renderLayout(nil, "s", "h", []string{"p"}, "", "")
+	if strings.Contains(html, "raw.githubusercontent.com") {
+		t.Error("expected no GitHub-hosted default logo in the email")
+	}
+	if strings.Contains(html, "<img") {
+		t.Error("expected no <img> element when the workspace has no logo")
+	}
+	if !strings.Contains(html, "Paca") {
+		t.Error("expected the default brand name in the header")
+	}
+
+	html = renderLayout(&plugin.BrandingInfo{BrandName: "Acme"}, "s", "h", []string{"p"}, "", "")
+	if strings.Contains(html, "<img") || !strings.Contains(html, "Acme") {
+		t.Error("expected brand name only when BrandingInfo has no LogoURL")
+	}
+
+	html = renderLayout(&plugin.BrandingInfo{LogoURL: "https://cdn.example.com/logo.png"}, "s", "h", []string{"p"}, "", "")
+	if !strings.Contains(html, `<img src="https://cdn.example.com/logo.png"`) {
+		t.Error("expected the uploaded logo URL in the header image")
+	}
+}
