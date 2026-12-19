@@ -14,7 +14,8 @@ import (
 // e.g. --primary/--foreground/--muted/--border).
 const (
 	defaultBrandName    = "Paca"
-	defaultPrimaryColor = "#5a9e1c" // --primary
+	defaultLogoURL      = "https://paca-ai.org/assets/paca-logo-transparent-512.png" // hosted PNG logo used when the workspace has no uploaded logo
+	defaultPrimaryColor = "#5a9e1c"                                                  // --primary
 
 	colorForeground      = "#111111" // --foreground / --card-foreground — headings
 	colorMutedForeground = "#737373" // --muted-foreground — body copy, footer
@@ -165,11 +166,11 @@ func buildLayoutHTML(data emailLayoutData) string {
 }
 
 // brandFrom resolves display brand values, falling back to the app's own
-// defaults (its default primary color) for anything the admin hasn't
-// customized via workspace branding settings. When no LogoURL is set, the
-// header shows the brand name with no image.
+// defaults (its default primary color and defaultLogoURL, the hosted Paca
+// PNG) for anything the admin hasn't customized via workspace branding
+// settings. An uploaded LogoURL replaces defaultLogoURL.
 func brandFrom(branding *plugin.BrandingInfo) (name, logoURL, primaryColor string) {
-	name, logoURL, primaryColor = defaultBrandName, "", defaultPrimaryColor
+	name, logoURL, primaryColor = defaultBrandName, defaultLogoURL, defaultPrimaryColor
 	if branding == nil {
 		return name, logoURL, primaryColor
 	}

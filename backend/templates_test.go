@@ -182,15 +182,15 @@ func TestRenderNotificationEmail_FallsBackWithoutTitle(t *testing.T) {
 	}
 }
 
-func TestBrandFrom_DefaultHasNoLogo(t *testing.T) {
+func TestBrandFrom_DefaultLogo(t *testing.T) {
 	name, logoURL, primaryColor := brandFrom(nil)
-	if name != defaultBrandName || logoURL != "" || primaryColor != defaultPrimaryColor {
-		t.Fatalf("expected default brand with no logo, got (%q, %q, %q)", name, logoURL, primaryColor)
+	if name != defaultBrandName || logoURL != defaultLogoURL || primaryColor != defaultPrimaryColor {
+		t.Fatalf("expected default brand with the hosted logo, got (%q, %q, %q)", name, logoURL, primaryColor)
 	}
 
 	name, logoURL, _ = brandFrom(&plugin.BrandingInfo{BrandName: "Acme"})
-	if name != "Acme" || logoURL != "" {
-		t.Fatalf("expected custom brand name with no logo, got (%q, %q)", name, logoURL)
+	if name != "Acme" || logoURL != defaultLogoURL {
+		t.Fatalf("expected custom brand name with the default logo, got (%q, %q)", name, logoURL)
 	}
 
 	const custom = "https://cdn.example.com/logo.png"
@@ -227,21 +227,26 @@ func TestBuildLayoutHTML_OmitsLogoCellWhenNoLogoURL(t *testing.T) {
 	}
 }
 
-func TestRenderLayout_NoRemoteDefaultLogo(t *testing.T) {
+func TestRenderLayout_DefaultLogo(t *testing.T) {
+	const defaultLogo = "https://paca-ai.org/assets/paca-logo-transparent-512.png"
+
 	html := renderLayout(nil, "s", "h", []string{"p"}, "", "")
-	if strings.Contains(html, "raw.githubusercontent.com") {
-		t.Error("expected no GitHub-hosted default logo in the email")
-	}
-	if strings.Contains(html, "<img") {
-		t.Error("expected no <img> element when the workspace has no logo")
+	if !strings.Contains(html, `<img src="`+defaultLogo+`"`) {
+		t.Error("expected the hosted PNG default logo in the header image")
 	}
 	if !strings.Contains(html, "Paca") {
 		t.Error("expected the default brand name in the header")
 	}
+	if strings.Contains(html, "raw.githubusercontent.com") {
+		t.Error("expected no GitHub-hosted default logo in the email")
+	}
+	if strings.Contains(html, ".svg") {
+		t.Error("expected no legacy .svg default logo in the email")
+	}
 
 	html = renderLayout(&plugin.BrandingInfo{BrandName: "Acme"}, "s", "h", []string{"p"}, "", "")
-	if strings.Contains(html, "<img") || !strings.Contains(html, "Acme") {
-		t.Error("expected brand name only when BrandingInfo has no LogoURL")
+	if !strings.Contains(html, `<img src="`+defaultLogo+`"`) || !strings.Contains(html, "Acme") {
+		t.Error("expected the default PNG logo and the custom brand name when BrandingInfo has no LogoURL")
 	}
 
 	html = renderLayout(&plugin.BrandingInfo{LogoURL: "https://cdn.example.com/logo.png"}, "s", "h", []string{"p"}, "", "")

@@ -583,8 +583,8 @@ func TestRenderNotificationEmail(t *testing.T) {
 
 func TestBrandFrom_FallsBackToDefaults(t *testing.T) {
 	name, logoURL, primaryColor := brandFrom(nil)
-	if name != defaultBrandName || logoURL != "" || primaryColor != defaultPrimaryColor {
-		t.Fatalf("expected defaults with no logo, got (%q, %q, %q)", name, logoURL, primaryColor)
+	if name != defaultBrandName || logoURL != defaultLogoURL || primaryColor != defaultPrimaryColor {
+		t.Fatalf("expected defaults with the hosted logo, got (%q, %q, %q)", name, logoURL, primaryColor)
 	}
 
 	name, _, primaryColor = brandFrom(&plugin.BrandingInfo{BrandName: "Acme", PrimaryColorLight: "#123456"})
