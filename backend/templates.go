@@ -11,11 +11,11 @@ import (
 // Fallback brand values used whenever the admin hasn't customized branding
 // (see GET /branding / plugin.GetBranding) — kept in sync with the web
 // app's light-mode design tokens (apps/web/src/index.css's :root block,
-// e.g. --primary/--foreground/--muted/--border) and its default logo asset.
+// e.g. --primary/--foreground/--muted/--border).
 const (
 	defaultBrandName    = "Paca"
-	defaultPrimaryColor = "#5a9e1c" // --primary
-	defaultLogoURL      = "https://raw.githubusercontent.com/Paca-AI/paca/refs/heads/master/docs/assets/paca-logo.svg"
+	defaultLogoURL      = "https://paca-ai.org/assets/paca-logo-transparent-512.png" // hosted PNG logo used when the workspace has no uploaded logo
+	defaultPrimaryColor = "#5a9e1c"                                                  // --primary
 
 	colorForeground      = "#111111" // --foreground / --card-foreground — headings
 	colorMutedForeground = "#737373" // --muted-foreground — body copy, footer
@@ -125,11 +125,13 @@ func buildLayoutHTML(data emailLayoutData) string {
 	b.WriteString("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:480px;background-color:" + colorCard + ";border-radius:12px;border:1px solid " + colorBorder + ";\">\n")
 	b.WriteString("<tr><td style=\"padding:28px 32px 24px 32px;border-bottom:1px solid " + colorBorder + ";\">\n")
 	b.WriteString("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 auto;\"><tr>\n")
-	b.WriteString("<td style=\"padding-right:10px;vertical-align:middle;\"><img src=\"")
-	b.WriteString(logoURL)
-	b.WriteString("\" alt=\"")
-	b.WriteString(escapeHTML(data.BrandName))
-	b.WriteString("\" width=\"36\" height=\"36\" style=\"display:block;width:36px;height:36px;border:0;\"></td>\n")
+	if logoURL != "" {
+		b.WriteString("<td style=\"padding-right:10px;vertical-align:middle;\"><img src=\"")
+		b.WriteString(logoURL)
+		b.WriteString("\" alt=\"")
+		b.WriteString(escapeHTML(data.BrandName))
+		b.WriteString("\" width=\"36\" height=\"36\" style=\"display:block;width:36px;height:36px;border:0;\"></td>\n")
+	}
 	b.WriteString("<td style=\"vertical-align:middle;\"><span style=\"font-family:'Syne',ui-sans-serif,sans-serif;font-size:19px;font-weight:700;color:" + colorForeground + ";\">")
 	b.WriteString(escapeHTML(data.BrandName))
 	b.WriteString("</span></td>\n</tr></table>\n</td></tr>\n")
@@ -164,9 +166,9 @@ func buildLayoutHTML(data emailLayoutData) string {
 }
 
 // brandFrom resolves display brand values, falling back to the app's own
-// defaults (its default primary color and logo asset) for anything the
-// admin hasn't customized via workspace branding settings — the email
-// always shows a logo image, never a text-only wordmark.
+// defaults (its default primary color and defaultLogoURL, the hosted Paca
+// PNG) for anything the admin hasn't customized via workspace branding
+// settings. An uploaded LogoURL replaces defaultLogoURL.
 func brandFrom(branding *plugin.BrandingInfo) (name, logoURL, primaryColor string) {
 	name, logoURL, primaryColor = defaultBrandName, defaultLogoURL, defaultPrimaryColor
 	if branding == nil {
