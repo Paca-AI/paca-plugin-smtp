@@ -1,0 +1,18 @@
+# A mail catcher for the specs, reached by the plugin as smtp.e2e.test on the
+# stack's "external" network. It offers STARTTLS with the e2e certificate and
+# accepts any login.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_SMTP_TLS_CERT: /certs/server.crt
+      MP_SMTP_TLS_KEY: /certs/server.key
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+    volumes:
+      - ${E2E_CERT_DIR}:/certs:ro
+    ports:
+      # Where the specs read what was received.
+      - "127.0.0.1:9446:8025"
+    networks:
+      e2e-external:
+        aliases: [smtp.e2e.test]
